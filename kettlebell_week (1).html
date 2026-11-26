@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kettlebell week</title>
+<style>
+:root{--bg:#e8eef0;--card:#fff;--ink:#12242c;--mute:#5a6e76;--line:#cfdadd;--acc:#0b6e6e;--accbg:#d5ecea;--kc:#8a3b12}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1c21;--card:#17282f;--ink:#e6eff1;--mute:#93a9b0;--line:#2a4048;--acc:#5fc4bd;--accbg:#1f4a4a;--kc:#f0b184}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif}
+header,main{max-width:720px;margin:0 auto;padding:0 16px}
+header{padding-top:22px}
+h1{font-size:30px;margin:0;letter-spacing:-.5px}
+h2{font-size:18px;margin:26px 0 10px}
+.sub{color:var(--mute);margin:4px 0 0}
+nav{display:flex;gap:6px;overflow-x:auto;padding:14px 16px 4px;max-width:720px;margin:0 auto}
+nav button{flex:1 0 auto;min-width:54px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 6px;font:inherit;font-size:14px;cursor:pointer}
+nav button b{display:block;font-size:15px}
+nav button[aria-pressed=true]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+nav button.today::after{content:"•";display:block;line-height:.5}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.day-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:18px}
+.day-h h2{margin:0;font-size:22px}
+.tot{font-weight:700;color:var(--kc)}
+.note{color:var(--mute);margin:4px 0 12px;font-size:14px}
+.ex{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px;display:grid;grid-template-columns:1fr auto;gap:4px 12px}
+.ex.done{opacity:.55}
+.sess{margin-top:18px}.sh{margin:0;font-size:18px}
+.ex h3{margin:0;font-size:17px}
+.dose{color:var(--mute);font-size:14px}
+.kc{text-align:right;font-weight:700;color:var(--kc);white-space:nowrap}
+.kc small{display:block;font-weight:400;color:var(--mute)}
+.chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:12.5px;padding:2px 9px;border-radius:99px;border:1px solid var(--acc);color:var(--ink)}
+.chip.p{background:var(--accbg);font-weight:600}
+.chip.s{border-style:dashed;color:var(--mute);border-color:var(--line)}
+.tick{grid-column:1/-1;justify-self:start;border:1px solid var(--line);background:none;color:var(--ink);border-radius:8px;padding:4px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+.tick[aria-pressed=true]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.bar{display:grid;grid-template-columns:118px 1fr 34px;align-items:center;gap:8px;font-size:14px;margin:5px 0}
+.bar i{display:block;height:10px;background:var(--acc);border-radius:5px}
+.bar span:last-child{text-align:right;color:var(--mute)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.filters button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:4px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.est{font-size:12px;color:var(--mute)}
+footer{color:var(--mute);font-size:13.5px;padding:8px 0 40px}
+@media (max-width:420px){.bar{grid-template-columns:96px 1fr 30px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Kettlebell week</h1>
+<p class="sub">Two 30-minute sessions a day, Monday to Friday: 9:30 am and 4:00 pm. Weekends off.</p>
+</header>
+<nav id="days" aria-label="Day of the week"></nav>
+<main>
+<section id="day"></section>
+<section><h2>Muscles worked this day</h2><div id="bars"></div><p class="note">Sets per muscle. Main muscles count 1 per set, helper muscles count ½.</p></section>
+<section><h2>Muscles worked this week</h2><div id="wbars"></div><p class="note">Total sets across all ten sessions. A balanced week keeps the big muscles (glutes, back, quads) near the top.</p></section>
+<section><h2>Exercise library</h2><div class="filters" id="filters"></div><div id="lib"></div></section>
+<footer>Calories use the per-rep figures from your own logbook (median per exercise), so they are a guide, not a measurement: expect ±25%. Exercises marked “est.” have no logged data. Sessions are about 5–6 hours apart, so eat and drink between them. Stop and rest if anything hurts, and add weight only when you hit the top of the rep range on every set.</footer>
+</main>
+<script>
+const X={
+halo:{n:"Halo",p:["Shoulders","Traps"],s:["Core","Triceps","Upper back"],k:.52},
+swing:{n:"Two-handed swing",p:["Glutes","Hamstrings"],s:["Lower back","Core","Quads","Grip & forearms"],k:.60},
+dead:{n:"Deadlift",p:["Glutes","Hamstrings","Lower back"],s:["Quads","Traps","Grip & forearms","Core"],k:.83},
+gob:{n:"Goblet squat",p:["Quads","Glutes"],s:["Core","Hamstrings","Upper back"],k:.79},
+split:{n:"Split squat / reverse lunge",p:["Quads","Glutes"],s:["Hamstrings","Calves","Core"],k:.75,e:1},
+press:{n:"Shoulder press",p:["Shoulders","Triceps"],s:["Chest","Core","Traps"],k:.69},
+row1:{n:"Single-arm row",p:["Lats","Upper back"],s:["Biceps","Shoulders","Core","Grip & forearms"],k:.72},
+up:{n:"Upright row",p:["Shoulders","Traps"],s:["Biceps","Upper back"],k:.73},
+curl:{n:"Bicep curl",p:["Biceps"],s:["Grip & forearms","Shoulders"],k:.56},
+tri:{n:"Overhead tricep extension",p:["Triceps"],s:["Shoulders","Core"],k:.68},
+cp:{n:"Clean & press",p:["Glutes","Shoulders","Hamstrings"],s:["Traps","Triceps","Core","Quads"],k:.73},
+tgu:{n:"Turkish get-up",p:["Core","Shoulders"],s:["Glutes","Quads","Obliques","Triceps"],k:3,e:1},
+row2:{n:"Double-arm row",p:["Lats","Upper back","Lower back"],s:["Biceps","Shoulders","Hamstrings","Grip & forearms"],k:.73},
+carry:{n:"Farmer’s carry",p:["Grip & forearms","Traps","Core"],s:["Glutes","Calves","Shoulders"],k:18,u:"walks"},
+chop:{n:"Woodchopper",p:["Obliques","Core"],s:["Shoulders","Glutes","Lats"],k:.65},
+atw:{n:"Around the world",p:["Core","Grip & forearms"],s:["Shoulders","Obliques"],k:.64},
+twist:{n:"Russian twist",p:["Obliques","Core"],s:["Shoulders"],k:.58},
+walk:{n:"Brisk walk",p:["Calves","Quads"],s:["Glutes","Hamstrings"],k:4.8,u:"min",e:1}
+};
+// seconds per set incl. rest, used to estimate session length
+const T={halo:45,swing:60,dead:90,gob:75,split:95,press:75,row1:90,up:60,curl:60,tri:60,cp:75,tgu:120,row2:70,carry:70,chop:55,atw:50,twist:55};
+const AM="9:30 am",PM="4:00 pm";
+// item: [exercise, sets, reps, sides(1|2), bell]
+const D=[
+{d:"Mon",t:"Hinge & pull",n:"Heavy hinge in the morning, back and arms in the afternoon.",s:[
+{w:AM,t:"Hinge strength",n:"Rest 30 s between swing sets. Hinge from the hips, back flat.",i:[["halo",1,10,2,"14 kg"],["swing",8,10,1,"18 kg"],["dead",4,8,1,"30–32 kg total"],["gob",3,10,1,"18 kg"],["split",3,8,2,"14 kg"],["chop",3,12,1,"14 kg"]]},
+{w:PM,t:"Pull & arms",n:"Use the heaviest bell you can control for the rows.",i:[["halo",1,10,2,"14 kg"],["row1",5,8,2,"18 kg or more"],["row2",4,10,1,"34 kg total"],["up",3,10,1,"14–16 kg"],["curl",3,12,1,"14 kg"],["tri",3,12,1,"14 kg"],["twist",3,20,1,"14 kg"]]}]},
+{d:"Tue",t:"Push & easy",n:"Push in the morning, then an easy recovery session.",s:[
+{w:AM,t:"Push & shoulders",n:"Learn the get-up with a light bell first.",i:[["halo",1,10,2,"14 kg"],["tgu",3,2,2,"8–12 kg"],["press",5,6,2,"16–18 kg"],["cp",4,5,2,"16 kg"],["tri",3,12,1,"14 kg"],["atw",2,10,1,"14 kg"],["twist",3,20,1,"14 kg"]]},
+{w:PM,t:"Easy recovery",n:"Keep it light. This session is for blood flow and mobility.",i:[["walk",1,20,1,"brisk pace"],["halo",2,10,1,"12–14 kg"],["atw",2,10,1,"14 kg"],["chop",2,10,1,"12 kg"]]}]},
+{d:"Wed",t:"Legs & core",n:"Legs and hinge in the morning, carries and core later.",s:[
+{w:AM,t:"Legs",n:"Slow lowering on every squat. Keep the deadlift lighter than Monday.",i:[["gob",5,10,1,"18 kg"],["split",4,8,2,"14 kg"],["dead",3,8,1,"30 kg total"],["swing",5,10,1,"18 kg"],["carry",3,1,1,"30–34 kg total"]]},
+{w:PM,t:"Carries & core",n:"Carry 30–40 m per walk. Finish with a short brisk walk.",i:[["halo",2,10,1,"14 kg"],["carry",5,1,1,"30–34 kg total"],["chop",4,12,1,"14 kg"],["atw",3,10,1,"14 kg"],["twist",4,20,1,"14 kg"],["walk",1,10,1,"brisk pace"]]}]},
+{d:"Thu",t:"Pull & push",n:"Back-focused morning, lighter pressing in the afternoon.",s:[
+{w:AM,t:"Pull strength",n:"Heavy rows first, while you are fresh.",i:[["halo",1,10,2,"14 kg"],["row2",5,10,1,"34 kg total"],["row1",4,8,2,"18 kg or more"],["up",3,10,1,"14–16 kg"],["curl",4,12,1,"14 kg"],["chop",3,12,1,"14 kg"],["atw",3,10,1,"14 kg"]]},
+{w:PM,t:"Light push",n:"Stay a couple of reps short of failure.",i:[["halo",2,10,1,"14 kg"],["press",4,6,2,"14–16 kg"],["cp",3,5,2,"16 kg"],["up",3,10,1,"14–16 kg"],["tri",3,12,1,"14 kg"],["twist",3,20,1,"14 kg"],["walk",1,5,1,"brisk pace"]]}]},
+{d:"Fri",t:"Full-body & swings",n:"Full body in the morning, light swing conditioning to finish the week.",s:[
+{w:AM,t:"Full body",n:"Carry 30–40 m per walk.",i:[["halo",1,10,2,"14 kg"],["cp",5,5,2,"16 kg"],["tgu",3,2,2,"8–12 kg"],["row2",4,10,1,"34 kg total"],["gob",4,10,1,"18 kg"],["carry",4,1,1,"30–34 kg total"]]},
+{w:PM,t:"Swing conditioning",n:"Keep the bell light and the hinge crisp. Stop if your form slips.",i:[["swing",10,10,1,"16 kg"],["halo",2,10,1,"14 kg"],["chop",4,12,1,"14 kg"],["atw",3,10,1,"14 kg"],["twist",3,20,1,"14 kg"],["walk",1,5,1,"brisk pace"]]}]},
+{d:"Sat",t:"Rest",n:"Full rest. A relaxed walk is fine.",s:[]},
+{d:"Sun",t:"Rest",n:"Full rest. Weigh yourself and note how the week felt.",s:[]}
+];
+const ORDER=[1,2,3,4,5,6,0]; // Mon..Sun as getDay values
+const M=["Quads","Hamstrings","Glutes","Calves","Lower back","Core","Obliques","Lats","Upper back","Traps","Shoulders","Chest","Biceps","Triceps","Grip & forearms"];
+const $=id=>document.getElementById(id);
+const today=ORDER.indexOf(new Date().getDay());
+let cur=today, flt="All";
+const wk=(()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return d.toISOString().slice(0,10)})();
+const dk=i=>"kbw-"+wk+"-"+i;
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const set=(k,v)=>{try{v?localStorage.setItem(k,"1"):localStorage.removeItem(k)}catch(e){}};
+const kcal=(id,s,r,m)=>Math.round(X[id].k*s*r*m);
+const chips=x=>x.p.map(m=>`<span class="chip p">${m}</span>`).join("")+x.s.map(m=>`<span class="chip s">${m}</span>`).join("");
+const dose=(x,s,r,m)=>{const u=x.u||"reps",sd=m==2?" each side":"";return s==1?`${r} ${x.u||"reps"}${sd}`:`${s} × ${r}${x.u?" "+x.u:""}${sd}`};
+
+function nav(){
+  $("days").innerHTML=D.map((x,i)=>`<button data-i="${i}" aria-pressed="${i==cur}" class="${i==today?"today":""}"><b>${x.d}</b>${x.t.split(" ")[0]}</button>`).join("");
+  $("days").querySelectorAll("button").forEach(b=>b.onclick=()=>{cur=+b.dataset.i;render()});
+}
+function addLoad(sess,L){sess.forEach(ss=>ss.i.forEach(([id,n])=>{const e=X[id];e.p.forEach(q=>L[q]=(L[q]||0)+n);e.s.forEach(q=>L[q]=(L[q]||0)+n*.5)}))}
+function bars(el,L,empty){
+  const mx=Math.max(1,...Object.values(L)),list=M.filter(q=>L[q]).sort((a,b)=>L[b]-L[a]);
+  $(el).innerHTML=list.length?list.map(q=>`<div class="bar"><span>${q}</span><span><i style="width:${Math.round(L[q]/mx*100)}%"></i></span><span>${+L[q].toFixed(1)}</span></div>`).join(""):`<p class="note">${empty}</p>`;
+}
+function render(){
+  nav();
+  const x=D[cur];let tot=0,done=0;
+  const html=x.s.map((ss,si)=>{
+    let st=0,sk=0,sd=0;
+    const rows=ss.i.map((it,j)=>{
+      const [id,s,r,m,b]=it,e=X[id],c=kcal(id,s,r,m),on=get(dk(cur+"-"+si+"-"+j))?1:0;
+      st+=e.u=="min"?r*60:s*T[id];sk+=c;if(on)sd+=c;
+      return `<article class="ex${on?" done":""}"><div><h3>${e.n}</h3><div class="dose">${dose(e,s,r,m)} · ${b}</div></div><div class="kc">${c} kcal<small>${e.e?"est.":"from your log"}</small></div><div class="chips">${chips(e)}</div><button class="tick" data-k="${si}-${j}" aria-pressed="${!!on}">${on?"Done":"Mark done"}</button></article>`;
+    }).join("");
+    tot+=sk;done+=sd;
+    return `<div class="sess"><div class="day-h"><h3 class="sh">${ss.w}: ${ss.t}</h3><span class="tot">≈ ${Math.round(st/60)} min · ${sk} kcal</span></div><p class="note">${ss.n}</p>${rows}</div>`;
+  }).join("");
+  $("day").innerHTML=`<div class="day-h"><h2>${x.d}: ${x.t}</h2>${tot?`<span class="tot">Day ≈ ${tot} kcal${done?` · ${done} done`:""}</span>`:""}</div><p class="note">${x.n}</p>${html}`;
+  $("day").querySelectorAll(".tick").forEach(b=>b.onclick=()=>{set(dk(cur+"-"+b.dataset.k),b.getAttribute("aria-pressed")!="true");render()});
+  const L={};addLoad(x.s,L);bars("bars",L,"Rest day, so no muscles are loaded.");
+}
+function lib(){
+  $("filters").innerHTML=["All",...M].map(q=>`<button aria-pressed="${q==flt}">${q}</button>`).join("");
+  $("filters").querySelectorAll("button").forEach(b=>b.onclick=()=>{flt=b.textContent;lib()});
+  $("lib").innerHTML=Object.values(X).filter(x=>flt=="All"||x.p.includes(flt)||x.s.includes(flt)).map(x=>{
+    const per=x.u=="walks"?[x.k,"walk"]:x.u=="min"?[x.k,"minute"]:[x.k*10,"10 reps"];
+    return `<article class="ex"><div><h3>${x.n}</h3></div><div class="kc">${Math.round(per[0])} kcal<small>per ${per[1]}${x.e?" · est.":""}</small></div><div class="chips">${chips(x)}</div></article>`;
+  }).join("");
+}
+render();lib();{const W={};D.forEach(x=>addLoad(x.s,W));bars("wbars",W,"")}
+</script>
+</body>
+</html>
